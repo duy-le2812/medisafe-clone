@@ -1,3 +1,4 @@
+from enum import Enum
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional
 from datetime import datetime
@@ -46,5 +47,25 @@ class ScheduleResponse(BaseModel):
     time_to_take: str
     created_at: datetime
     updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class IntakeStatus(str, Enum):
+    Taken = "Taken"
+    Skipped = "Skipped"
+    Snoozed = "Snoozed"
+
+
+class IntakeLogCreate(BaseModel):
+    schedule_id: int = Field(..., description="ID lịch uống cần ghi nhận")
+    status: IntakeStatus = Field(..., description="Trạng thái hành động")
+
+
+class IntakeLogResponse(BaseModel):
+    id: int
+    schedule_id: int
+    status: str
+    timestamp: datetime
 
     model_config = ConfigDict(from_attributes=True)
