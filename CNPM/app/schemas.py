@@ -31,3 +31,20 @@ class MedicationResponse(MedicationBase):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ScheduleCreate(BaseModel):
+    medication_id: int = Field(..., description="ID thuốc cần đặt lịch")
+    frequency: str = Field(..., min_length=1, max_length=50, description="Tần suất uống thuốc")
+    time_to_take: str = Field(..., pattern=r"^([01]\d|2[0-3]):([0-5]\d)$", description="Giờ uống theo định dạng HH:MM")
+
+
+class ScheduleResponse(BaseModel):
+    id: int
+    medication_id: int
+    frequency: str
+    time_to_take: str
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

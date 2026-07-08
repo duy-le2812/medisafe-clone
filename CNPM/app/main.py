@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from app.database import engine, Base
-from app.routes import medication_router
+from app.routes import medication_router, schedule_router
 from app.models import Medication
 
 # Khởi tạo tất cả các bảng trong database
@@ -14,6 +14,7 @@ app = FastAPI(
 
 # Include routes
 app.include_router(medication_router, prefix="/api")
+app.include_router(schedule_router, prefix="/api")
 
 # Tạo một route (đường dẫn) cơ bản để test server
 @app.get("/")
