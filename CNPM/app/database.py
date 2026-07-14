@@ -1,13 +1,22 @@
+# db connection setup using environment variables
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
+import os
+from dotenv import load_dotenv
 
-# Cấu hình chuỗi kết nối PostgreSQL
-# Cú pháp: postgresql://<username>:<password>@<host>:<port>/<database_name>
-# BẠN HÃY ĐỔI '123456' THÀNH MẬT KHẨU POSTGRESQL CỦA BẠN NHÉ
-SQLALCHEMY_DATABASE_URL = "postgresql://postgres:Aa12345678910@localhost:5432/medisafe_db"
+# Load environment variables from .env (if present)
+load_dotenv()
 
-# Khởi tạo engine kết nối (Với PostgreSQL, không cần tham số check_same_thread như SQLite)
-engine = create_engine(SQLALCHEMY_DATABASE_URL)
+# Read the database URL from environment; fallback to a local SQLite file for
+# development/testing to avoid hard-coded credentials in source code.
+# Expected format for PostgreSQL: postgresql://<username>:<password>@<host>:<port>/<database>
+SQLALCHEMY_DATABASE_URL = os.getenv("SQLALCHEMY_DATABASE_URL", "sqlite:///./test.db")
+
+# For SQLite we need to set connect_args to allow multi-threaded access in tests
+if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
+    engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
+else:
+    engine = create_engine(SQLALCHEMY_DATABASE_URL)
 
 # Khởi tạo phiên làm việc (Session)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
