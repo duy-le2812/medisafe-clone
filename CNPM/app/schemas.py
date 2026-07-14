@@ -69,3 +69,10 @@ class IntakeLogResponse(BaseModel):
     timestamp: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ComplianceStatsResponse(BaseModel):
+    taken_percentage: float
+    skipped_percentage: float
+
+    model_config = ConfigDict(from_attributes=True)

@@ -1,0 +1,78 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from app.main import app
+from app.database import Base, get_db
+
+SQLALCHEMY_DATABASE_URL = "sqlite:///./test.db"
+engine = create_engine(
+    SQLALCHEMY_DATABASE_URL,
+    connect_args={"check_same_thread": False},
+)
+TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+Base.metadata.create_all(bind=engine)
+
+
+def override_get_db():
+    try:
+        db = TestingSessionLocal()
+        yield db
+    finally:
+        db.close()
+
+
+app.dependency_overrides[get_db] = override_get_db
+client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def setup_teardown():
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+    yield
+    Base.metadata.drop_all(bind=engine)
+
+
+class TestComplianceStats:
+    def test_get_compliance_stats_with_data(self):
+        medication_response = client.post(
+            "/api/medications",
+            json={
+                "name": "Panadol",
+                "form": "Viên",
+                "dosage": "500mg",
+                "stock": 10.0,
+            },
+        )
+        medication_id = medication_response.json()["id"]
+
+        schedule_response = client.post(
+            "/api/schedules",
+            json={
+                "medication_id": medication_id,
+                "frequency": "Mỗi ngày",
+                "time_to_take": "08:00",
+            },
+        )
+        schedule_id = schedule_response.json()["id"]
+
+        client.post("/api/logs", json={"schedule_id": schedule_id, "status": "Taken"})
+        client.post("/api/logs", json={"schedule_id": schedule_id, "status": "Skipped"})
+
+        response = client.get("/api/stats/compliance")
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["taken_percentage"] == 50.0
+        assert data["skipped_percentage"] == 50.0
+
+    def test_get_compliance_stats_without_data(self):
+        response = client.get("/api/stats/compliance")
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["taken_percentage"] == 0
+        assert data["skipped_percentage"] == 0
