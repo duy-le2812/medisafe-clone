@@ -49,6 +49,9 @@ const medForm = document.getElementById('medForm');
 const medIdInput = document.getElementById('medId');
 const cancelBtn = document.getElementById('cancelBtn');
 const historyEl = document.getElementById('history');
+const nextMedEl = document.getElementById('nextMed');
+const totalMedsEl = document.getElementById('totalMeds');
+const miniHistoryEl = document.getElementById('miniHistory');
 
 // Charts
 let lineChart = null; let pieChart = null;
@@ -92,9 +95,11 @@ document.addEventListener('DOMContentLoaded', ()=>{
 // ---------- Dashboard rendering ----------
 function renderDashboard(){
   const meds = loadMeds() || [];
+  const history = loadHistory();
   // show today's date
   const today = new Date();
   todayDateEl.textContent = today.toLocaleDateString();
+  totalMedsEl.textContent = meds.length;
 
   // build schedule entries for today: flatten by times
   const entries = [];
@@ -112,9 +117,24 @@ function renderDashboard(){
   // sort by time
   entries.sort((a,b)=>a.time.localeCompare(b.time));
 
-  // prepare history map for quick check
-  const history = loadHistory();
   const todayKey = (new Date()).toISOString().slice(0,10);
+
+  const nextEntry = entries.find(e=>{
+    const record = history.find(h=>h.medId===e.medId && h.time===e.time && h.date===todayKey);
+    return !record;
+  });
+  nextMedEl.textContent = nextEntry
+    ? `${nextEntry.time} - ${nextEntry.name} (${nextEntry.dose} ${nextEntry.unit})`
+    : 'Hôm nay không còn nhắc nào chưa uống';
+
+  miniHistoryEl.innerHTML = '';
+  history.slice(0,5).forEach(h=>{
+    const med = meds.find(m=>m.id===h.medId);
+    const li = document.createElement('li');
+    li.className = 'history-item';
+    li.innerHTML = `<div>${med ? med.name : '(đã xóa)'} <span class="muted">${h.time}</span></div><div>${h.status==='taken' ? '<span style="color:var(--accent)">Đã uống</span>' : '<span style="color:var(--danger)">Bỏ lỡ</span>'}</div>`;
+    miniHistoryEl.appendChild(li);
+  });
 
   scheduleEl.innerHTML = '';
   if(entries.length===0){ scheduleEl.innerHTML = '<div class="muted">Không có lịch hôm nay.</div>'; return }
