@@ -5,6 +5,8 @@ from sqlalchemy.orm import sessionmaker
 
 from app.main import app
 from app.database import Base, get_db
+from app.models import User
+from app.auth import get_current_user
 
 SQLALCHEMY_DATABASE_URL = "sqlite:///./test.db"
 engine = create_engine(
@@ -24,7 +26,22 @@ def override_get_db():
         db.close()
 
 
+def override_get_current_user():
+    db = TestingSessionLocal()
+    try:
+        user = db.query(User).filter(User.id == 1).first()
+        if not user:
+            user = User(id=1, username="testuser", email="test@example.com", password_hash="hash", is_active=True)
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+        return user
+    finally:
+        db.close()
+
+
 app.dependency_overrides[get_db] = override_get_db
+app.dependency_overrides[get_current_user] = override_get_current_user
 client = TestClient(app)
 
 
@@ -32,6 +49,11 @@ client = TestClient(app)
 def setup_teardown():
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    db = TestingSessionLocal()
+    user = User(id=1, username="testuser", email="test@example.com", password_hash="hash", is_active=True)
+    db.add(user)
+    db.commit()
+    db.close()
     yield
     Base.metadata.drop_all(bind=engine)
 
@@ -67,7 +89,7 @@ class TestIntakeLogCreate:
             },
         )
 
-        assert response.status_code == 200
+        assert response.status_code == 201
         data = response.json()
         assert data["schedule_id"] == schedule_id
         assert data["status"] == "Taken"

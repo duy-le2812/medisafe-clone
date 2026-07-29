@@ -4,7 +4,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from app.main import app
 from app.database import Base, get_db
-from app.models import Medication
+from app.models import Medication, User
+from app.auth import get_current_user
 
 # Tạo database SQLite in-memory cho testing
 SQLALCHEMY_DATABASE_URL = "sqlite:///./test.db"
@@ -26,7 +27,23 @@ def override_get_db():
         db.close()
 
 
+def override_get_current_user():
+    """Override get_current_user dependency cho test"""
+    db = TestingSessionLocal()
+    try:
+        user = db.query(User).filter(User.id == 1).first()
+        if not user:
+            user = User(id=1, username="testuser", email="test@example.com", password_hash="hash", is_active=True)
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+        return user
+    finally:
+        db.close()
+
+
 app.dependency_overrides[get_db] = override_get_db
+app.dependency_overrides[get_current_user] = override_get_current_user
 
 # Test client
 client = TestClient(app)
@@ -35,11 +52,15 @@ client = TestClient(app)
 @pytest.fixture(autouse=True)
 def setup_teardown():
     """Cleanup database trước và sau mỗi test"""
-    # Setup: xóa tất cả bản ghi trước mỗi test
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    # Seed default test user
+    db = TestingSessionLocal()
+    user = User(id=1, username="testuser", email="test@example.com", password_hash="hash", is_active=True)
+    db.add(user)
+    db.commit()
+    db.close()
     yield
-    # Teardown: cleanup sau test
     Base.metadata.drop_all(bind=engine)
 
 

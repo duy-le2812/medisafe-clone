@@ -1,7 +1,15 @@
 from enum import Enum
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_serializer
 from typing import Optional
-from datetime import datetime
+from datetime import datetime, timezone
+
+
+def _ensure_utc_iso(dt: Optional[datetime]) -> Optional[str]:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.isoformat()
 
 
 class MedicationBase(BaseModel):
@@ -28,8 +36,13 @@ class MedicationUpdate(BaseModel):
 class MedicationResponse(MedicationBase):
     """Schema cho response (GET, POST)"""
     id: int
+    user_id: Optional[int] = None
     created_at: datetime
     updated_at: datetime
+
+    @field_serializer("created_at", "updated_at")
+    def serialize_datetime(self, dt: datetime, _info) -> str:
+        return _ensure_utc_iso(dt)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -42,11 +55,16 @@ class ScheduleCreate(BaseModel):
 
 class ScheduleResponse(BaseModel):
     id: int
+    user_id: Optional[int] = None
     medication_id: int
     frequency: str
     time_to_take: str
     created_at: datetime
     updated_at: datetime
+
+    @field_serializer("created_at", "updated_at")
+    def serialize_datetime(self, dt: datetime, _info) -> str:
+        return _ensure_utc_iso(dt)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -64,9 +82,14 @@ class IntakeLogCreate(BaseModel):
 
 class IntakeLogResponse(BaseModel):
     id: int
+    user_id: Optional[int] = None
     schedule_id: int
     status: str
     timestamp: datetime
+
+    @field_serializer("timestamp")
+    def serialize_timestamp(self, dt: datetime, _info) -> str:
+        return _ensure_utc_iso(dt)
 
     model_config = ConfigDict(from_attributes=True)
 
