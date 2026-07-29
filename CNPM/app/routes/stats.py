@@ -1,22 +1,30 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import IntakeLog
+from app.models import IntakeLog, User
+from app.auth import get_current_user
 from app.schemas import ComplianceStatsResponse
 
-router = APIRouter(prefix="/stats", tags=["stats"])
+router = APIRouter(
+    prefix="/stats",
+    tags=["stats"],
+    dependencies=[Depends(get_current_user)]
+)
 
 
 @router.get("/compliance", response_model=ComplianceStatsResponse, status_code=status.HTTP_200_OK)
-def get_compliance_stats(db: Session = Depends(get_db)):
-    seven_days_ago = datetime.utcnow() - timedelta(days=7)
+def get_compliance_stats(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    seven_days_ago = datetime.now(timezone.utc) - timedelta(days=7)
 
     logs = (
         db.query(IntakeLog)
-        .filter(IntakeLog.timestamp >= seven_days_ago)
+        .filter(IntakeLog.user_id == current_user.id, IntakeLog.timestamp >= seven_days_ago)
         .all()
     )
 
