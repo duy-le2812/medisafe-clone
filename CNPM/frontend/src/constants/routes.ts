@@ -1,5 +1,5 @@
 /**
- * FE-07: Standardized Application Routes Registry
+ * FE-Minh-07: Standardized Application Routes Registry
  */
 export const ROUTES = {
   HOME: '/',
