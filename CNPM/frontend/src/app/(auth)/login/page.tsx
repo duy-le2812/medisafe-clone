@@ -1,5 +1,5 @@
 /**
- * FE-03: Enhance Auth UX with Realtime Zod Validation & Back-to-Home Navigation
+ * FE-Minh-03: Enhance Auth UX with Realtime Zod Validation & Back-to-Home Navigation
  */
 'use client';
 
