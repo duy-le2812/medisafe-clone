@@ -1,3 +1,6 @@
+/**
+ * FE-Minh-02: Separate Features and Benefits pages with dedicated navigation
+ */
 'use client';
 
 /**
