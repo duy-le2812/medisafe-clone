@@ -5,7 +5,7 @@ import toast, { Toaster } from 'react-hot-toast';
 import { 
   LogOut, Pill, CalendarClock, ClipboardList, BarChart3, LayoutDashboard, 
   Plus, Loader2, Edit, Trash2, CheckCircle2, AlertTriangle, Clock, Calendar, 
-  RefreshCw, X, AlertCircle, ArrowRight
+  X, AlertCircle
 } from 'lucide-react';
 import medicationService from '../../api/medicationService';
 import { scheduleService, logService, statsService } from '../../api/otherServices';
@@ -123,13 +123,13 @@ const Dashboard = () => {
   // Helper mappings
   const getMedicationName = (medicationId) => {
     const med = medications.find((m) => m.id === medicationId);
-    return med ? med.name : `Thuốc ID: ${medicationId}`;
+    return med ? med.name : `Thuốc #${medicationId}`;
   };
 
   const getScheduleDetails = (scheduleId) => {
     const sched = schedules.find((s) => s.id === scheduleId);
-    if (!sched) return `Lịch ID: ${scheduleId}`;
-    return `${getMedicationName(sched.medication_id)} (Lúc ${sched.time_to_take})`;
+    if (!sched) return `Lịch #${scheduleId}`;
+    return `${getMedicationName(sched.medication_id)} (${sched.time_to_take})`;
   };
 
   // ===== CRUD: Medication =====
@@ -140,7 +140,7 @@ const Dashboard = () => {
       return;
     }
     if (medForm.start_date && medForm.end_date && medForm.start_date > medForm.end_date) {
-      toast.error('Ngày bắt đầu đợt điều trị không được sau ngày kết thúc.');
+      toast.error('Ngày bắt đầu không được sau ngày kết thúc.');
       return;
     }
 
@@ -182,7 +182,7 @@ const Dashboard = () => {
   const handleUpdateMedication = async (e) => {
     e.preventDefault();
     if (editMedForm.start_date && editMedForm.end_date && editMedForm.start_date > editMedForm.end_date) {
-      toast.error('Ngày bắt đầu đợt điều trị không được sau ngày kết thúc.');
+      toast.error('Ngày bắt đầu không được sau ngày kết thúc.');
       return;
     }
 
@@ -215,7 +215,6 @@ const Dashboard = () => {
       toast.success('Đã xóa thuốc thành công.');
       setMedications((prev) => prev.filter((m) => m.id !== deleteConfirm.id));
       setDeleteConfirm(null);
-      // Refresh dependencies
       loadAllData();
     } catch (err) {
       toast.error('Xóa thuốc thất bại.');
@@ -232,7 +231,7 @@ const Dashboard = () => {
         frequency: schedForm.frequency.trim(),
         time_to_take: schedForm.time_to_take.trim(),
       });
-      toast.success('Lịch uống đã được tạo!');
+      toast.success('Lịch uống đã được tạo thành công!');
       setSchedForm({ medication_id: '', frequency: '', time_to_take: '' });
       const updated = await scheduleService.getAll();
       setSchedules(updated);
@@ -347,18 +346,18 @@ const Dashboard = () => {
   // Nav items
   const navItems = [
     { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
-    { id: 'medications', label: 'Thuốc', icon: Pill },
+    { id: 'medications', label: 'Thuốc của tôi', icon: Pill },
     { id: 'schedules', label: 'Lịch uống', icon: CalendarClock },
     { id: 'logs', label: 'Nhật ký & Uống bù', icon: ClipboardList },
     { id: 'stats', label: 'Thống kê tuân thủ', icon: BarChart3 },
   ];
 
   const viewTitles = {
-    overview: 'Tổng quan hệ thống',
-    medications: 'Quản lý danh mục & Đợt điều trị thuốc',
-    schedules: 'Quản lý lịch uống thuốc',
-    logs: 'Nhật ký uống thuốc & Uống bù',
-    stats: 'Báo cáo thống kê tuân thủ (Compliance)',
+    overview: 'Tổng quan',
+    medications: 'Danh mục thuốc của tôi',
+    schedules: 'Lịch uống thuốc hàng ngày',
+    logs: 'Nhật ký ghi nhận & Uống bù',
+    stats: 'Báo cáo tuân thủ điều trị',
   };
 
   // Status Badge Renderer
@@ -381,7 +380,7 @@ const Dashboard = () => {
     return (
       <div className="min-h-screen bg-[#07111f] flex flex-col items-center justify-center text-slate-200">
         <Loader2 className="animate-spin h-10 w-10 text-indigo-500 mb-3" />
-        <p className="text-slate-400 text-sm">Đang nạp dữ liệu hệ thống MediSafe...</p>
+        <p className="text-slate-400 text-sm">Đang tải dữ liệu MediSafe...</p>
       </div>
     );
   }
@@ -400,7 +399,7 @@ const Dashboard = () => {
           onClick={loadAllData}
           className="px-6 py-3 rounded-full bg-indigo-600 hover:bg-indigo-500 transition-colors flex items-center gap-2 cursor-pointer border-none text-white font-medium"
         >
-          <RefreshCw className="h-4 w-4" /> Thử lại
+          Thử lại
         </button>
       </div>
     );
@@ -416,7 +415,7 @@ const Dashboard = () => {
           <div className="text-2xl p-2.5 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-700 shadow-md">💊</div>
           <div>
             <h1 className="text-lg font-bold m-0 tracking-wide">MediSafe</h1>
-            <p className="text-slate-400 text-xs m-0">Adherence Care</p>
+            <p className="text-slate-400 text-xs m-0">Quản lý uống thuốc</p>
           </div>
         </div>
         <nav className="flex flex-col gap-2 flex-1">
@@ -465,21 +464,10 @@ const Dashboard = () => {
         {/* Topbar */}
         <header className="flex justify-between items-center mb-6 border-b border-white/8 pb-4">
           <div>
-            <p className="uppercase text-emerald-400 tracking-[0.24em] text-xs font-semibold m-0 mb-1">System Status</p>
-            <h2 className="text-xl font-bold m-0">{viewTitles[activeView]}</h2>
+            <p className="text-indigo-400 text-xs font-medium m-0 mb-1">Ứng dụng quản lý sức khỏe MediSafe</p>
+            <h2 className="text-xl font-bold m-0 text-white">{viewTitles[activeView]}</h2>
           </div>
           <div className="flex items-center gap-3">
-            <button
-              onClick={loadAllData}
-              className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition-colors border-none cursor-pointer flex items-center gap-1.5 text-xs"
-              title="Làm mới dữ liệu"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span className="max-sm:hidden">Refresh</span>
-            </button>
-            <div className="px-3 py-1.5 rounded-full bg-emerald-400/14 text-emerald-400 text-xs font-medium border border-emerald-500/20">
-              ● API Online
-            </div>
             <button
               onClick={handleLogout}
               className="md:hidden flex items-center gap-2 p-2 rounded-xl bg-rose-500/14 text-rose-400 border-none cursor-pointer"
@@ -489,23 +477,23 @@ const Dashboard = () => {
           </div>
         </header>
 
-        {/* ========== OVERVIEW ========== */}
+        {/* ========== OVERVIEW (TASK 05.1) ========== */}
         {activeView === 'overview' && (
           <div className="space-y-5">
             {/* Hero Card */}
             <div className="bg-gradient-to-br from-[#0f172a] to-[#1e1b4b] border border-indigo-500/20 rounded-2xl p-6 shadow-xl flex justify-between items-center gap-5 max-md:flex-col max-md:items-start">
               <div>
-                <p className="uppercase text-emerald-400 tracking-[0.24em] text-xs font-semibold m-0 mb-1">Medication Care Management</p>
-                <h3 className="text-xl font-bold my-1.5 text-white">Theo dõi đợt điều trị & Quản lý tuân thủ uống thuốc</h3>
+                <p className="text-emerald-400 text-xs font-medium m-0 mb-1">Chào mừng bạn quay trở lại!</p>
+                <h3 className="text-xl font-bold my-1.5 text-white">Theo dõi & Nhắc nhở uống thuốc hàng ngày</h3>
                 <p className="text-slate-300 text-sm m-0 max-w-xl">
-                  Hệ thống hỗ trợ đợt điều trị (Treatment Period), tự động phát hiện ca quên uống (Missed Dose 60m), cho phép uống bù và báo cáo tỷ lệ tuân thủ chính xác.
+                  Dễ dàng theo dõi danh mục thuốc, lịch uống thuốc và tiến trình tuân thủ điều trị của bạn mỗi ngày.
                 </p>
               </div>
               <button
                 onClick={() => setActiveView('medications')}
                 className="border-none px-5 py-3 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer whitespace-nowrap flex items-center gap-2 font-medium shadow-lg hover:shadow-indigo-500/25 transition-all text-sm"
               >
-                <Plus className="h-4 w-4" /> Quản lý đợt thuốc
+                <Plus className="h-4 w-4" /> Thêm thuốc mới
               </button>
             </div>
 
@@ -590,16 +578,9 @@ const Dashboard = () => {
           </div>
         )}
 
-        {/* ========== MEDICATIONS (TASK 05.1 & 05.2) ========== */}
+        {/* ========== MEDICATIONS (TASK 05.2) ========== */}
         {activeView === 'medications' && (
           <div className="space-y-5">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="uppercase text-emerald-400 tracking-[0.24em] text-xs font-semibold m-0 mb-1">Task 05.1 & 05.2</p>
-                <h3 className="text-lg font-bold text-white m-0">Danh mục thuốc & Đợt điều trị (Treatment Period)</h3>
-              </div>
-            </div>
-
             {/* Form Thêm Thuốc */}
             <div className="bg-[#0f172a] border border-white/8 rounded-2xl p-5 shadow-lg">
               <h4 className="text-sm font-bold text-indigo-300 uppercase tracking-wider mb-3 m-0 flex items-center gap-2">
@@ -671,7 +652,7 @@ const Dashboard = () => {
                   </div>
                   <div>
                     <label className="block text-slate-400 text-xs mb-1 flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-rose-400" /> Ngày kết thúc đợt điều trị (Inclusive) *
+                      <Calendar className="w-3.5 h-3.5 text-rose-400" /> Ngày kết thúc đợt điều trị *
                     </label>
                     <input
                       type="date"
@@ -699,7 +680,7 @@ const Dashboard = () => {
               <h4 className="text-sm font-bold text-slate-300 uppercase tracking-wider m-0">Danh sách thuốc hiện có ({medications.length})</h4>
               {medications.length === 0 ? (
                 <div className="p-6 rounded-2xl bg-[#0f172a] border border-white/8 text-center text-slate-400 text-sm">
-                  Chưa có loại thuốc nào trong hệ thống. Vui lòng thêm loại thuốc đầu tiên ở trên.
+                  Chưa có loại thuốc nào trong danh mục. Vui lòng thêm loại thuốc đầu tiên ở trên.
                 </div>
               ) : (
                 <div className="grid gap-3 grid-cols-2 max-md:grid-cols-1">
@@ -749,13 +730,6 @@ const Dashboard = () => {
         {/* ========== SCHEDULES (TASK 05.3) ========== */}
         {activeView === 'schedules' && (
           <div className="space-y-5">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="uppercase text-emerald-400 tracking-[0.24em] text-xs font-semibold m-0 mb-1">Task 05.3</p>
-                <h3 className="text-lg font-bold text-white m-0">Quản lý lịch uống thuốc (Schedule Edit & Delete)</h3>
-              </div>
-            </div>
-
             {/* Form Thêm Lịch */}
             <div className="bg-[#0f172a] border border-white/8 rounded-2xl p-5 shadow-lg">
               <h4 className="text-sm font-bold text-purple-300 uppercase tracking-wider mb-3 m-0 flex items-center gap-2">
@@ -862,13 +836,6 @@ const Dashboard = () => {
         {/* ========== LOGS & LATE INTAKE (TASK 05.4) ========== */}
         {activeView === 'logs' && (
           <div className="space-y-5">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="uppercase text-emerald-400 tracking-[0.24em] text-xs font-semibold m-0 mb-1">Task 05.4</p>
-                <h3 className="text-lg font-bold text-white m-0">Nhật ký uống thuốc & Uống bù (MISSED → TAKEN)</h3>
-              </div>
-            </div>
-
             {/* Form Ghi Nhận Nhật Ký Thủ Công */}
             <div className="bg-[#0f172a] border border-white/8 rounded-2xl p-5 shadow-lg">
               <h4 className="text-sm font-bold text-emerald-300 uppercase tracking-wider mb-3 m-0 flex items-center gap-2">
@@ -908,10 +875,10 @@ const Dashboard = () => {
                     onChange={(e) => setLogForm({ ...logForm, status: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-white/8 bg-[#111c31] text-slate-200 text-sm focus:outline-none focus:border-emerald-500"
                   >
-                    <option value="Taken">Đã uống (Taken)</option>
-                    <option value="Skipped">Bỏ qua (Skipped)</option>
-                    <option value="Snoozed">Tạm hoãn (Snoozed)</option>
-                    <option value="Missed">Quên uống (Missed)</option>
+                    <option value="Taken">Đã uống</option>
+                    <option value="Skipped">Bỏ qua</option>
+                    <option value="Snoozed">Tạm hoãn</option>
+                    <option value="Missed">Quên uống</option>
                   </select>
                 </div>
                 <div>
@@ -953,7 +920,7 @@ const Dashboard = () => {
                           onClick={() => handleLateIntake(item)}
                           className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-medium text-xs border-none cursor-pointer flex items-center gap-1.5 shadow-md whitespace-nowrap"
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Uống bù ngay (TAKEN)
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Uống bù ngay
                         </button>
                       )}
                     </div>
@@ -967,21 +934,14 @@ const Dashboard = () => {
         {/* ========== STATS (TASK 05.5) ========== */}
         {activeView === 'stats' && (
           <div className="space-y-5">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="uppercase text-emerald-400 tracking-[0.24em] text-xs font-semibold m-0 mb-1">Task 05.5</p>
-                <h3 className="text-lg font-bold text-white m-0">Thống kê tuân thủ (Compliance Analytics)</h3>
-              </div>
-            </div>
-
             {/* Filter Date Range */}
             <div className="bg-[#0f172a] border border-white/8 rounded-2xl p-5 shadow-lg">
               <h4 className="text-sm font-bold text-emerald-300 uppercase tracking-wider mb-3 m-0 flex items-center gap-2">
-                <Calendar className="w-4 h-4" /> Lọc khoảng thời gian thống kê (Analytics Period)
+                <Calendar className="w-4 h-4" /> Lọc theo khoảng thời gian
               </h4>
               <form onSubmit={handleFilterStats} className="grid gap-3 grid-cols-3 max-md:grid-cols-1 items-end">
                 <div>
-                  <label className="block text-slate-400 text-xs mb-1">Từ ngày (From Date)</label>
+                  <label className="block text-slate-400 text-xs mb-1">Từ ngày</label>
                   <input
                     type="date"
                     value={statsRange.start_date}
@@ -990,7 +950,7 @@ const Dashboard = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 text-xs mb-1">Đến ngày (To Date)</label>
+                  <label className="block text-slate-400 text-xs mb-1">Đến ngày</label>
                   <input
                     type="date"
                     value={statsRange.end_date}
@@ -1014,16 +974,16 @@ const Dashboard = () => {
             <div className="bg-[#0f172a] border border-white/8 rounded-2xl p-6 shadow-lg space-y-6">
               <div className="flex justify-between items-center border-b border-white/8 pb-4">
                 <div>
-                  <h4 className="font-bold text-white text-base m-0">Tỷ lệ tuân thủ điều trị (Adherence Rate)</h4>
+                  <h4 className="font-bold text-white text-base m-0">Tỷ lệ tuân thủ điều trị</h4>
                   <p className="text-slate-400 text-xs m-0 mt-0.5">
-                    Dựa trên tổng số liều kỳ vọng (Expected Doses = Taken + Skipped + Missed). Loại trừ liều tương lai & active pending.
+                    Phản ánh mức độ hoàn thành các liều thuốc trong khoảng thời gian đã chọn.
                   </p>
                 </div>
                 <div className="text-right">
                   <span className={`text-3xl font-extrabold ${stats.taken_percentage >= 80 ? 'text-emerald-400' : stats.taken_percentage >= 50 ? 'text-amber-400' : 'text-rose-400'}`}>
                     {stats.taken_percentage}%
                   </span>
-                  <span className="block text-slate-400 text-xs">Điểm tuân thủ</span>
+                  <span className="block text-slate-400 text-xs">Mức độ tuân thủ</span>
                 </div>
               </div>
 
@@ -1031,7 +991,7 @@ const Dashboard = () => {
               <div className="space-y-4">
                 <div>
                   <div className="flex justify-between py-1 text-sm font-medium">
-                    <span className="text-emerald-400 flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Đã uống (Taken)</span>
+                    <span className="text-emerald-400 flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Đã uống</span>
                     <span className="text-white font-bold">{stats.taken_percentage}%</span>
                   </div>
                   <div className="h-3 bg-white/8 rounded-full overflow-hidden">
@@ -1044,7 +1004,7 @@ const Dashboard = () => {
 
                 <div>
                   <div className="flex justify-between py-1 text-sm font-medium">
-                    <span className="text-amber-400 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> Bỏ qua (Skipped)</span>
+                    <span className="text-amber-400 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> Bỏ qua</span>
                     <span className="text-white font-bold">{stats.skipped_percentage}%</span>
                   </div>
                   <div className="h-3 bg-white/8 rounded-full overflow-hidden">

@@ -4,11 +4,23 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 import logging
 import os
+import sys
+import asyncio
+from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 
-from app.database import engine, Base, init_db
+from app.database import engine, Base, init_db, SessionLocal
 from app.routes import medication_router, schedule_router, log_router, stats_router, auth_router
 from app.models import Medication
+from app.services.missed_dose_service import evaluate_missed_doses
+
+# Windows console encoding helper
+if sys.platform.startswith('win'):
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stderr.reconfigure(encoding='utf-8')
+    except AttributeError:
+        pass
 
 # Load environment variables
 load_dotenv()
@@ -20,12 +32,45 @@ logger = logging.getLogger("uvicorn.error")
 try:
     init_db()
 except Exception as exc:
-    logger.warning("Could not initialize database tables: %s", exc)
+    logger.critical("Could not initialize database tables: %s", exc)
+    raise
+
+async def periodic_missed_dose_evaluator(interval_seconds: int = 60):
+    logger.info("Automatic missed dose background worker started.")
+    while True:
+        try:
+            db = SessionLocal()
+            try:
+                missed_count = evaluate_missed_doses(db)
+                if missed_count > 0:
+                    logger.info("Automatic evaluator marked %d doses as MISSED.", missed_count)
+            finally:
+                db.close()
+        except Exception as e:
+            logger.error("Error in automatic missed dose background evaluation: %s", e)
+        await asyncio.sleep(interval_seconds)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Only start background worker in production/development, not in test suites
+    if os.getenv("TESTING") != "1":
+        # Startup: Start background evaluator
+        bg_task = asyncio.create_task(periodic_missed_dose_evaluator())
+        yield
+        # Shutdown: Cancel background evaluator
+        bg_task.cancel()
+        try:
+            await bg_task
+        except asyncio.CancelledError:
+            pass
+    else:
+        yield
 
 # Khởi tạo ứng dụng FastAPI
 app = FastAPI(
     title="Medisafe Clone API",
-    description="API cho ứng dụng nhắc nhở uống thuốc"
+    description="API cho ứng dụng nhắc nhở uống thuốc",
+    lifespan=lifespan
 )
 
 # Configure CORS - allow origins come from environment variable `CORS_ORIGINS`
