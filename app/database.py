@@ -122,12 +122,25 @@ def init_db():
                 indexes = [i["name"] for i in inspector.get_indexes("intake_logs")]
                 if "uq_schedule_scheduled_date" not in indexes:
                     with engine.begin() as conn:
+                        # Clean up duplicate records first, keeping only the latest log per dose
+                        conn.execute(text(
+                            "DELETE FROM intake_logs "
+                            "WHERE id NOT IN ("
+                            "  SELECT MAX(id) "
+                            "  FROM intake_logs "
+                            "  GROUP BY schedule_id, scheduled_date"
+                            ")"
+                        ))
+                        # Create unique index
                         conn.execute(text("CREATE UNIQUE INDEX uq_schedule_scheduled_date ON intake_logs(schedule_id, scheduled_date)"))
+                    logger.info("Unique index 'uq_schedule_scheduled_date' created successfully after deduplication.")
             except Exception as e:
-                logger.warning("Could not create unique index uq_schedule_scheduled_date: %s", e)
+                logger.critical("CRITICAL DATABASE ERROR: Failed to enforce unique index 'uq_schedule_scheduled_date': %s", e)
+                raise
 
     except Exception as exc:
-        logger.warning("Could not complete database migration check: %s", exc)
+        logger.critical("CRITICAL DATABASE ERROR: Could not complete database migration check: %s", exc)
+        raise
 
 
 # Hàm lấy session database (Dùng cho các API sau này)
