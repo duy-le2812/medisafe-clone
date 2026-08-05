@@ -24,6 +24,80 @@ MediSafe là hệ thống quản lý lịch uống thuốc, theo dõi đợt đi
 
 ---
 
+## 1. Product Overview
+
+### Product Vision
+
+MediSafe is a medication management system designed to help users
+manage their medications, schedules, intake records, and treatment
+adherence in a simple and reliable way.
+
+The product aims to reduce missed doses and make medication adherence
+easier to monitor through:
+
+- Medication management
+- Medication scheduling
+- Intake tracking
+- Missed-dose detection
+- Treatment-period management
+- Compliance analytics
+
+### Problem Statement
+
+Medication users may forget doses, take medication at incorrect times,
+or have difficulty tracking their adherence over a treatment period.
+
+MediSafe addresses this problem by providing a centralized system
+for managing medication information and monitoring medication intake.
+
+---
+
+## 2. Product Vision & MVP
+
+### Product Vision
+
+> To provide a simple and reliable medication management platform
+> that helps users organize their treatment, remember medication
+> schedules, record intake, and understand their adherence.
+
+### MVP Goal
+
+The MVP focuses on the core medication-adherence workflow:
+
+User
+→ Manage Medication
+→ Create Schedule
+→ Record Intake
+→ Detect Missed Dose
+→ Monitor Compliance
+
+### MVP Scope
+
+The MVP includes:
+
+- User registration and login
+- JWT-based authentication
+- Medication management
+- Treatment period management
+- Medication scheduling
+- Intake logging
+- Missed-dose detection
+- Late intake recording
+- Compliance analytics
+- User data isolation
+
+### Out of Scope for MVP
+
+The following features are not part of the current MVP:
+
+- Doctor/clinic management
+- Online pharmacy integration
+- Prescription scanning
+- Real-time push notifications
+- AI-based medical recommendations
+- Wearable device integration
+---
+
 ## 🎯 Cấu trúc Thư mục Dự án
 
 ```text
